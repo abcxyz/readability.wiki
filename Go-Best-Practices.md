@@ -96,7 +96,7 @@ See the context in: https://github.com/abcxyz/lumberjack/blob/main/clients/go/ap
 
 ### Naming
 
-Name the test in the format of Test[<Struct>_]<Function>[_<details>].
+Name the test in the format of `Test[<Struct>_]<Function>[_<details>]`.
 
 ### Test Helper
 

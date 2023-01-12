@@ -43,6 +43,39 @@ We should use the following OSS dependencies for the corresponding tasks.
 
 **NOTE:** Also check out https://github.com/abcxyz/pkg for commonly used utils we own.
 
+## Consistency
+
+### Flags
+
+Flag variables should be prefixed with "flag" to differentiate from non-flag variables, e.g. `var flagDebugMode bool`.
+
+### Order & Group Imports
+
+* Standard imports first: Golang official imports, like "fmt"
+* Custom imports, e.g. `example.com/foo`
+* Aliased imports, e.g. `foov2 example.com/foo/v2`
+* Blank imports, e.g. `_ example.com/foo`
+* Dot imports, e.g. `. example.com/foo`
+
+```go
+package main
+import (
+  "fmt"
+
+  go "github.com/golang"
+
+  "example.com/foo"
+
+  _ "example.com/foo/blank"
+  _ "github.com/golang/blank"
+
+  . "example.com/foo/dot"
+  . "github.com/golang/dot"
+)
+```
+
+Also reference: https://github.com/daixiang0/gci
+
 ## Testing
 
 ### Naming
@@ -131,4 +164,107 @@ func TestSendPizza(t *testing.T) {
 }
 ```
 
-### 
+### `go test` should just work
+
+The default `go test ./...` command should run all test files. Integration and functional tests that have dependencies (i.e. credentials or configuration) should call `t.Skip()` with an informative message. On CI, tests with missing dependencies should fail.
+
+**TIP:** Use https://github.com/abcxyz/pkg/blob/main/testutil/integ.go to make skipping integration tests easier. Simply add `testutil.SkipIfNotIntegration(t)` at the beginning of your test.
+
+### Clean Up
+
+If a test creates a resource, it must also delete that resource. This includes environment variables, files, and external Cloud resources. The easiest way to ensure a resources are cleaned is to use `t.Cleanup()`:
+
+```go
+func TestFile_Read(t *testing.T) {
+    t.Parallel()
+
+    f, err := os.CreateTemp("", "")
+    if err != nil {
+        t.Fatal(err)
+    }
+    t.Cleanup(func() {
+        if err := os.RemoveAll(f.Name()); err != nil {
+            t.Fatal(err)
+        }
+    })
+}
+```
+
+```go
+func TestObject_Get(t *testing.T) {
+    t.Parallel()
+
+    obj, err := sdk.CreateObject(&sdk.CreateObjectRequest{
+        name: "my-obj",
+    })
+    if err != nil {
+        t.Fatal(err)
+    }
+    t.Cleanup(func() {
+        if err := sdk.DeleteObject(&sdk.DeleteObjectRequest{
+            name: obj.Name,
+        }); err != nil {
+            t.Fatal(err)
+        }
+    })
+}
+```
+
+### Self-contained
+
+Minimize dependencies on external systems where possible. Tests should create and destroy the resources they need for execution (see also: "#clean-up").
+
+In some cases, it may be necessary to have a prerequisite setup for tests, depending on the boundary for the tool. For tests that depend on GCP, project creation and service enablement should likely be handled outside the band of individual tests. This should be codified as Infrastructure as Code (IaC) using Terraform. The Terraform should be run once to configure a CI environment, not once per CI run.
+
+More expensive operations that should be isolated for each test run should configure using the [TestMain](https://pkg.go.dev/testing#hdr-Main) pattern:
+
+```go
+var testDatabase *database.Database
+
+func TestMain(m *testing.M) {
+  testDatabase = expensiveOperationThatConfiguresADatabase()
+
+  defer func() {
+    testDatabase.Destroy()
+  }()
+
+  os.Exit(m.Run())
+}
+```
+
+### Avoid Interdependency
+
+The output of one test cannot influence the output of another test. On CI, the go test command must, at minimum, be run with:
+
+```bash
+go test -shuffle=on -count=1 -race -timeout=10m ./...
+```
+
+* `-count=1` - to ensure no cached tests.
+* `-race` - to enable the race detector.
+* `-shuffle=on` - to enable randomized test ordering.
+* `-timeout=XXm` - to prevent run-away tests.
+
+**TIP:** In CI workflow, use `abcxyz/pkg/.github/workflows/go-test.yml@main` to run Go tests. It does all that for you.
+
+## Error Handling
+
+### Always `t.Errorf`
+
+Prefer using fmt.Errorf to create errors even if no formatting is required. This helps to reduce the cognitive load to remember other ways to create errors (e.g. `errors.New`).
+
+```go
+fmt.Errorf("err no format")
+// Instead of errors.New("err no format")
+```
+
+### Wrap External Error
+
+For any errors that returned from a different package, we should always wrap the error:
+
+```go
+if err := externalPkg.Do(); err != nil {
+  return fmt.Errorf("external pkg do failed: %w", err)
+}
+```
+

@@ -2,7 +2,7 @@
 
 We desire a consistent Go style in our code base. Even though the [Google Go style guide](https://google.github.io/styleguide/go/) and already provide many fundamental style decisions and best practices, there is still wiggle room for minor style inconsistency. It's more about keeping a _consistent_ preference rather than right or wrong.
 
-The list here won't repeat what's already in the [Google Go style guide](https://google.github.io/styleguide/go/). Please reference that first. This list is also by no means thorough. If you find a style worth documenting, please reach out to one of the [Go readability approvers](https://github.com/abcxyz/readability/blob/main/terraform/go.yaml) to add your practices to this page.
+**The list here won't repeat what's already in the [Google Go style guide](https://google.github.io/styleguide/go/). Please reference that first.** This list is also by no means thorough. If you find a style worth documenting, please reach out to one of the [Go readability approvers](https://github.com/abcxyz/readability/blob/main/terraform/go.yaml) to add your practices to this page.
 
 ## Go Repo Structure
 

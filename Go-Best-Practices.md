@@ -76,6 +76,22 @@ import (
 
 Also reference: https://github.com/daixiang0/gci
 
+### Generating Protobuf Code
+
+We want to use the native Go tooling [`go generate`](https://go.dev/blog/generate) to do the job. In the Go package where you want to generate the code, add a package level comment similar to the following one:
+
+```go
+//go:generate protoc -I../../../../third_party/googleapis -I../../../../protos/v1alpha1 --go_out=. --go-grpc_out=. --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative audit_log_request.proto audit_log_agent.proto
+
+// Package v1alpha1 contains versioned Lumberjack contracts, e.g. audit log
+// entry type, config, etc.
+package v1alpha1
+```
+
+See the context in: https://github.com/abcxyz/lumberjack/blob/main/clients/go/apis/v1alpha1/doc.go
+
+**NOTE:** You might need to tweak the pathes in the `protoc` command.
+
 ## Testing
 
 ### Naming

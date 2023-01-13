@@ -267,6 +267,13 @@ go test -shuffle=on -count=1 -race -timeout=10m ./...
 
 **TIP:** In CI workflow, use `abcxyz/pkg/.github/workflows/go-test.yml@main` to run Go tests. It does all that for you.
 
+### Unit Test Real Connections
+
+If you're developing a HTTP or gRPC service, it's better to unit test them with local but real connection. In the same spirit, if your code under test directly depends on a HTTP or gRPC service, it's better to implement a fake and connect to it with local but real connection instead of entirely stubbing it out. Such way to test is closer to reality and provides better coverage.
+
+* **HTTP** - Use https://pkg.go.dev/net/http/httptest. If you need a fake, write a fake _server_ rather than client.
+8 **gRPC** - We have a [testutil](https://github.com/abcxyz/lumberjack/blob/main/clients/go/pkg/testutil/grpc.go) to start a gRPC server locally on a random port. If you need a fake, write a fake _server_ and remember to embed the generated `UnimplementedXxxServer`. See an example [here](https://github.com/abcxyz/lumberjack/blob/main/clients/go/pkg/cloudlogging/processor_test.go).
+
 ## Error Handling
 
 ### Always `t.Errorf`

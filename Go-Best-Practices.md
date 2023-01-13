@@ -45,6 +45,10 @@ We should use the following OSS dependencies for the corresponding tasks.
 
 ## Consistency
 
+### Comments
+
+Use `//` instead of `/* */`. If you use VS code, `Cmd + /` should comment out blocks in this style by default.
+
 ### Flags
 
 Flag variables should be prefixed with "flag" to differentiate from non-flag variables, e.g. `var flagDebugMode bool`.

@@ -45,6 +45,10 @@ We should use the following OSS dependencies for the corresponding tasks.
 
 ## Consistency
 
+### Pointers
+
+Prefer pointers for any structure types. Prefer concrete types for built-in structures unless you need to distinguish between an empty value and an unprovided value. Always use pointer receivers for functions.
+
 ### Comments
 
 Use `//` instead of `/* */`. If you use VS code, `Cmd + /` should comment out blocks in this style by default.
@@ -95,6 +99,110 @@ package v1alpha1
 See the context in: https://github.com/abcxyz/lumberjack/blob/main/clients/go/apis/v1alpha1/doc.go
 
 **NOTE:** You might need to tweak the pathes in the `protoc` command.
+
+## Servers
+
+### Ports
+
+Servers should always listen on a port string, not int. Ports can be service names (e.g. "https"), so the following is technically valid code:
+
+```go
+net.Listen("tcp", "localhost:https")
+```
+
+Furthermore, Go's standard library [returns ports as strings](https://pkg.go.dev/net/url#URL.Port). Accepting a port as a string avoids unnecessary type conversions.
+
+### Routers and Handlers
+
+Do **not** use global http functions. This includes http.ListenAndServe or http.HandleFunc. Always create a dedicated http.Server and a dedicated http.ServeMux:
+
+```go
+mux := http.NewServeMux()
+mux.Handle("/foo", handleFoo())
+mux.HandleFunc("/bar", handleBar)
+
+server := &http.Server{
+  Addr: ":" + port,
+  Handler: mux,
+
+  // ...
+}
+```
+
+All HTTP serve functions must be named `handleXX` or `HandleXX` and return an `http.Handler`:
+
+```go
+// good:
+func handleFoo() http.Handler {
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    // ...
+  })
+}
+
+// bad: bad name
+func foo() http.Handler
+
+// bad: does not return http.Handler
+func handleFoo(w http.ResponseWriter, r *http.Request)
+```
+
+For more complex scenarios, create a dedicated server or controller package and expose a Routes function:
+
+```go
+package controller
+
+type Controller struct {
+  // fields ...
+}
+
+func New(// ...) *Controller {
+  return &Controller{
+    // ...
+  }
+}
+
+func (c *Controller) Routes() http.Handler {
+  mux := http.NewServerMux()
+  mux.Handle("/foo", c.HandleFoo())
+  mux.Handle("/bar", c.HandleBar())
+  return mux
+}
+
+func (c *Controller) HandleFoo() http.Handler
+func (c *Controller) HandleBar() http.Handler
+
+//
+//
+//
+
+package main
+
+func realMain(ctx context.Context) error {
+  c := controller.New()
+
+  server := &http.Server{
+    Addr: ":" + port,
+    Handler: c.Routes(),
+  }
+}
+```
+
+By architecting servers as defined above, you can test individual handlers:
+
+```go
+func TestServerHandleFoo(t *testing.T) {
+  t.Parallel()
+
+  c := controller.New()
+
+  r := httptest.NewRequest("GET", "/", nil)
+  w := httptest.NewRecorder()
+
+  c.HandleFoo()(w, r)
+
+  // check w
+}
+```
 
 ## Testing
 

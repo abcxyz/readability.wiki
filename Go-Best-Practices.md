@@ -13,7 +13,7 @@ The folder structure should mostly follow: https://github.com/golang-standards/p
 ├── apis            // All public APIs
 │   └── v1alpha1    // APIs should be versioned
 ├── sdk             // Sometimes we need sdk/client libs for different languages
-│   ├── go          // DO NOT have a separate Go modeul
+│   ├── go          // DO NOT have a separate Go module
 │   └── java
 ├── cmd
 │   ├── my-cli
@@ -35,7 +35,7 @@ We should use the following OSS dependencies for the corresponding tasks.
 
 * https://github.com/sethvargo/go-envconfig for loading env config. Prefer using the wrapper https://github.com/abcxyz/pkg/tree/main/cfgloader.
 * https://github.com/sethvargo/go-retry for generic retry logic
-* https://github.com/lestrrat-go/jwx/v2 for all JWT operations; see usage example in https://github.com/abcxyzabcxyz/jvs.
+* https://github.com/lestrrat-go/jwx/v2 for all JWT operations; see usage example in https://github.com/abcxyz/jvs.
 * https://go.uber.org/zap for structured logging. Prefer initialization with https://github.com/abcxyz/pkg/tree/main/logging.
 * https://github.com/spf13/cobra for building CLI
 * https://github.com/spf13/viper for advanced config loading

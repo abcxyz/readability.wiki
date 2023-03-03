@@ -100,6 +100,81 @@ See the context in: https://github.com/abcxyz/lumberjack/blob/main/clients/go/ap
 
 **NOTE:** You might need to tweak the pathes in the `protoc` command.
 
+### The `realMain` Pattern
+
+Any binary that exposes a `main` function (CLIs, servers, etc) must follow the `realMain` pattern. The `realMain` pattern calls for a "thin" `main()` function that invokes `realMain`, with `realMain` accepting a context and returning an `error` type. The `main()` function should only do the most minimal setup required, such as establishing a context and logger:
+
+```go
+package main
+
+func main() {
+  // Ensure the process responds to INT and TERM calls. By using a context,
+  // downstream operations will terminate gracefully.
+  ctx, done := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+  defer done()
+
+  logger := logging.NewFromEnv("")
+  ctx = logging.WithLogger(ctx, logger)
+
+  if err := realMain(ctx); err != nil {
+    done()
+    logger.Error(err)
+    os.Exit(1)
+  }
+}
+
+func realMain(ctx context.Context) error {
+  db, err := database.Open("...")
+  if err != nil {
+    return fmt.Errorf("failed to open database: %s", err)
+  }
+  defer db.Close()
+
+  cache, err := redis.Open("...")
+  if err != nil {
+    return fmt.Errorf("failed to open redis: %s", err)
+  }
+  defer cache.Close()
+
+  // ...
+}
+```
+
+This is important for error handling, context cancellation (interrupts), and for ensuring that any `defer` statements properly run before termination.
+
+Consider the following **bad example**, which just uses `main`:
+
+```go
+// BAD - DO NOT USE
+func main() {
+  db, err := database.Open("...")
+  if err != nil {
+    log.Fatalf("failed to open database: %s", err)
+  }
+  defer db.Close()
+
+  cache, err := redis.Open("...")
+  if err != nil {
+    log.Fatalf("failed to open redis: %s", err)
+  }
+  defer cache.Close()
+
+  // ...
+
+  log.Fatal(http.ListenAndServe("..."))
+}
+```
+
+The `defer` statements to close the database and redis connections **will never run**. The call to `log.Fatal` immediately terminates the process and exits.
+
+
+### Logging
+
+Always use structured logging, using [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging). At present, this uses Zap's high-performance logger. In the future, we will switch to using the Go standard library once `slog` is moved out of experimental ([example](https://github.com/abcxyz/pkg/pull/55)).
+
+**🛑 NEVER use `log.Fatal`!** `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
+
+
 ## Servers
 
 ### Ports
@@ -112,9 +187,117 @@ net.Listen("tcp", "localhost:https")
 
 Furthermore, Go's standard library [returns ports as strings](https://pkg.go.dev/net/url#URL.Port). Accepting a port as a string avoids unnecessary type conversions.
 
+
+### Web Frameworks
+
+No third party server frameworks are approved for use. This includes, but is not limited to [Gin](https://github.com/gin-gonic/gin) (and gin-contrib), [Beego](https://github.com/beego/beego), [fasthttp](https://github.com/valyala/fasthttp), [Buffalo](https://github.com/gobuffalo/buffalo).
+
+We use the Go standard library ([`net/http`](https://pkg.go.dev/net/http)), for HTTP servers and request handling.
+
+
+### Graceful Stopping
+
+All servers must be gracefully stopped on termination. Servers should terminate on `SIGINT` and `SIGTERM`. The easiest way to ensure signals are propagated is to use a signal context that is passed to subsequent calls:
+
+```go
+ctx, done := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+defer done()
+
+openDatabase(ctx)
+openRedis(ctx)
+```
+
+GRPC servers should use `GracefulStop()`:
+
+```
+srv.GracefulStop()
+```
+
+HTTP servers have a bit more boilerplate to do graceful termination:
+
+```go
+srv := &http.Server{
+  // ...
+}
+
+errCh := make(chan error, 1)
+go func() {
+  if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+    select {
+      case errCh <- err:
+      default:
+    }
+  }
+}()
+
+// Wait for cancellation
+<-ctx.Done()
+
+shutdownCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
+defer done()
+if err := s.Shutdown(shutdownCtx); err != nil {
+  return fmt.Errorf("failed to shutdown: %w", err)
+}
+```
+
+Note, when responding to _requests_, use the inbound `http/Request.Context()` instead. This ensures that the operation is canceled if the _user_ terminates the request:
+
+```go
+func (s *Server) HandleFoo() http.Handler {
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    ctx := r.Context()
+  })
+}
+```
+
+Use **Middleware** to inject values (such as a logger) into the request context.
+
+
+### Middleware
+
+Middleware is a well-established concept in grpc (called "interceptors"), so this section focuses on _HTTP_ middleware. Simply put, HTTP middleware is an [`http.Handler`](https://pkg.go.dev/net/http#Handler) that accepts another `http.Handler` as input. For example, here is a middleware that injects a logger:
+
+```go
+func WithLogging(l *logging.Logger, next http.Handler) http.Handler {
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    ctx := r.Context()
+    ctx = logging.WithLogger(ctx, l)
+    r = r.WithContext(ctx)
+    next.ServeHTTP(w, r)
+  })
+}
+```
+
+Middleware can also be trailing:
+
+```go
+func WithLatencyRecorder() http.Handler {
+  return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+    now := time.Now()
+    defer log.Printf("request took %s", time.Since(now))
+    next.ServeHTTP(w, r)
+  })
+}
+```
+
+Use middleware by wrapping any handlers:
+
+```go
+mux := http.NewServeMux()
+mux.Handle("/foo", handleFoo)
+
+stack := http.Handler(mux)
+stack = WithLogging(logger, stack)
+stack = WithLatencyRecorder(stack)
+
+// ...
+
+srv.ListenAndServe(stack)
+```
+
 ### Routers and Handlers
 
-Do **not** use global http functions. This includes http.ListenAndServe or http.HandleFunc. Always create a dedicated http.Server and a dedicated http.ServeMux:
+Do **not** use global http functions. This includes `http.ListenAndServe` or `http.HandleFunc`. Always create a dedicated `http.Server` and a dedicated `http.ServeMux`:
 
 ```go
 mux := http.NewServeMux()
@@ -146,7 +329,7 @@ func foo() http.Handler
 func handleFoo(w http.ResponseWriter, r *http.Request)
 ```
 
-For more complex scenarios, create a dedicated server or controller package and expose a Routes function:
+For more complex scenarios, create a dedicated server or controller package and expose a `Routes` function:
 
 ```go
 package controller

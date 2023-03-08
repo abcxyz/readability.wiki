@@ -567,7 +567,7 @@ If you're developing a HTTP or gRPC service, it's better to unit test them with 
 
 ## Error Handling
 
-### Always `t.Errorf`
+### Always `fmt.Errorf`
 
 Prefer using fmt.Errorf to create errors even if no formatting is required. This helps to reduce the cognitive load to remember other ways to create errors (e.g. `errors.New`).
 

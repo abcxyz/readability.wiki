@@ -230,8 +230,12 @@ go func() {
   }
 }()
 
-// Wait for cancellation
-<-ctx.Done()
+// Wait for shutdown signal or error from the listener.
+select {
+case err := <-errCh:
+  return fmt.Errorf("error from server listener: %w", err)
+case <-ctx.Done():
+}
 
 shutdownCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 defer done()

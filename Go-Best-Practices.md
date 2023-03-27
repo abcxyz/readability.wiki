@@ -590,3 +590,14 @@ if err := externalPkg.Do(); err != nil {
 }
 ```
 
+## Lint
+
+For abcxyz Go projects, we use [`pkg/.golangci.yml`](https://raw.githubusercontent.com/abcxyz/pkg/main/.golangci.yml) for lint configuration. To run the linter locally:
+
+```sh
+# Install golangci-lint if you haven't done so
+# go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+
+golangci-lint run -c <(curl https://raw.githubusercontent.com/abcxyz/pkg/main/.golangci.yml)
+```
+

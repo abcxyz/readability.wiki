@@ -37,8 +37,6 @@ We should use the following OSS dependencies for the corresponding tasks.
 * https://github.com/sethvargo/go-retry for generic retry logic
 * https://github.com/lestrrat-go/jwx/v2 for all JWT operations; see usage example in https://github.com/abcxyz/jvs.
 * https://go.uber.org/zap for structured logging. Prefer initialization with https://github.com/abcxyz/pkg/tree/main/logging.
-* https://github.com/spf13/cobra for building CLI
-* https://github.com/spf13/viper for advanced config loading
 * https://github.com/hashicorp/go-multierror for chaining errors
 
 **NOTE:** Also check out https://github.com/abcxyz/pkg for commonly used utils we own.

@@ -207,40 +207,20 @@ openDatabase(ctx)
 openRedis(ctx)
 ```
 
-GRPC servers should use `GracefulStop()`:
-
-```
-srv.GracefulStop()
-```
-
-HTTP servers have a bit more boilerplate to do graceful termination:
+Our [serving package](https://github.com/abcxyz/pkg/tree/main/serving) provides methods for codifying this behavior:
 
 ```go
-srv := &http.Server{
-  // ...
-}
-
-errCh := make(chan error, 1)
-go func() {
-  if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-    select {
-      case errCh <- err:
-      default:
-    }
-  }
-}()
-
-// Wait for shutdown signal or error from the listener.
-select {
-case err := <-errCh:
-  return fmt.Errorf("error from server listener: %w", err)
-case <-ctx.Done():
-}
-
-shutdownCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
+ctx, done := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 defer done()
-if err := s.Shutdown(shutdownCtx); err != nil {
-  return fmt.Errorf("failed to shutdown: %w", err)
+
+server, err := serving.New(port)
+if err != nil {
+  // TODO: handle error
+}
+
+// This will block until the provided context is cancelled.
+if err := server.StartHTTP(ctx, httpServer); err != nil {
+ // TODO: handle error
 }
 ```
 

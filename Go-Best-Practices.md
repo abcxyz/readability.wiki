@@ -53,6 +53,8 @@ Prefer pointers for any structure types. Prefer concrete types for built-in stru
 
 Use `//` instead of `/* */`. If you use VS code, `Cmd + /` should comment out blocks in this style by default.
 
+Wrap comments at 80-character length. VS code extension like [Rewrap](https://marketplace.visualstudio.com/items?itemName=stkb.rewrap) can help you achieve that easily.
+
 ### Flags
 
 Flag variables should be prefixed with "flag" to differentiate from non-flag variables, e.g. `var flagDebugMode bool`.

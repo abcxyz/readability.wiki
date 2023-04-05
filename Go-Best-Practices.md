@@ -371,6 +371,37 @@ func TestServerHandleFoo(t *testing.T) {
 }
 ```
 
+## Config
+
+We prefer configuration to be aligned to the least common denominator across deployment environments. Since our servers and CLIs do not specifically target deployment platforms or runtimes, the least common denominator is the environment, specifically environment variables. This generally means declaring structs with `\`env\`` tags and parsing them using [sethvargo/go-envconfig](https://github.com/sethvargo/go-envconfig):
+
+```go
+type MyConfig struct {
+  DevMode bool   `env:"DEV_MODE, default=false"
+  Port    string `env:"PORT, default=8080"
+}
+```
+
+Since nearly every deployment target has the ability to set environment variables, this approach avoids dependencies on the filesystem or specific configuration formats. 
+
+As a general rule declare sane default values where possible. Our deliverables should work out of the box with as little configuration as possible. This is not always possible, so be pragmatic and supplement with documentation as needed.
+
+Projects that require many environment variables could benefit from using a dotenv file (e.g. `.env`) for local developer productivity. This file is usually ignored from source control and defines an exported list of environment variables for the required configuration:
+
+```text
+DEV_MODE="true"
+PORT="8081"
+```
+
+There are multiple ways to use this file. The easiest is to "source" the file into your shell:
+
+```shell
+set -o allexport && source .env && set +o allexport
+```
+
+This will only affect your current shell session. If you open a new tab or close the terminal, you will need to source again. There are also editor plugins for [IntelliJ](https://plugins.jetbrains.com/plugin/7861-envfile) and [Visual Studio Code](https://code.visualstudio.com/remote/advancedcontainers/environment-variables) which will read this file automatically.
+
+
 ## Testing
 
 ### Naming

@@ -373,7 +373,7 @@ func TestServerHandleFoo(t *testing.T) {
 
 ## Config
 
-We prefer configuration to be aligned to the least common denominator across deployment environments. Since our servers and CLIs do not specifically target deployment platforms or runtimes, the least common denominator is the environment, specifically environment variables. This generally means declaring structs with `\`env\`` tags and parsing them using [sethvargo/go-envconfig](https://github.com/sethvargo/go-envconfig):
+We prefer configuration to be aligned to the least common denominator across deployment environments. Since our servers and CLIs do not specifically target deployment platforms or runtimes, the least common denominator is the environment, specifically environment variables. This generally means declaring structs with `env` tags and parsing them using [sethvargo/go-envconfig](https://github.com/sethvargo/go-envconfig):
 
 ```go
 type MyConfig struct {

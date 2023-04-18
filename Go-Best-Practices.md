@@ -195,7 +195,7 @@ Bonus:
 
 ### Release
 
-We use [goreleaser](https://goreleaser.com/) to Go project releases. For detailed usage, please refer to its public documentation. Here are the special practices we have adopted:
+We use [goreleaser](https://goreleaser.com/) for Go project releases. For detailed usage, please refer to its public documentation. Here are the special practices we have adopted:
 
 - Decouple the docker image release and SCM (github) release. This allows us to reuse goreleaser to build and push docker images without really creating a SCM release. To achieve this, we would need two goreleaser config files in the repo root:
   - `goreleaser.docker.yaml` contains the docker release logic. Use flag `-f .goreleaser.docker.yaml` to let goreleaser use this config.

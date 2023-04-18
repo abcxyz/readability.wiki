@@ -174,6 +174,34 @@ Always use structured logging, using [github.com/abcxyz/pkg/logging](https://git
 
 **🛑 NEVER use `log.Fatal`!** `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
 
+## Binary Release
+
+### Single Binary
+
+**Bundle user facing functionalities into a single binary as the entrypoint for each project.** Benefits are:
+
+For maintainers:
+- Only need to maintain the build / containerization process for a single binary
+- Significantly reduce the build time
+- By leveraging [the existing CLI package](https://github.com/abcxyz/pkg/tree/main/cli), it's easy to bake in consistency. E.g. [consistent helper documentation](https://github.com/abcxyz/jvs/pull/248), shared flags, etc.
+- Helper documentation is now in code and will be updated accordingly when the behavior changes. It helps to reduce the amount of additional documentation required outside of code.
+
+For users:
+- Only need to operate a single binary. No need to worry about version matching.
+- Binary usage is baked into the binary helper documentation and easily discoverable.
+
+Bonus:
+- As the original entry points (main functions) now become sub-commands, it encourages better unit testing (vs. we usually don't test `main.go`). See examples in [jvs/pull/245](https://github.com/abcxyz/jvs/pull/245).
+
+### Release
+
+We use [goreleaser](https://goreleaser.com/) to Go project releases. For detailed usage, please refer to its public documentation. Here are the special practices we have adopted:
+
+- Decouple the docker image release and SCM (github) release. This allows us to reuse goreleaser to build and push docker images without really creating a SCM release. To achieve this, we would need two goreleaser config files in the repo root:
+  - `goreleaser.docker.yaml` contains the docker release logic. Use flag `-f .goreleaser.docker.yaml` to let goreleaser use this config.
+  - `gorelease.yaml` contains the SCM (github) release logic. This is the default config goreleaser will look at.
+- Docker multi-arch build and upload manifest list. See sample [`.goreleaser.docker.yaml`](https://github.com/abcxyz/lumberjack/blob/main/.goreleaser.docker.yaml).
+  - `goreleaser.docker.yaml` should allow overriding container registry and image tag for non-release image build/push.
 
 ## Servers
 
@@ -370,6 +398,13 @@ func TestServerHandleFoo(t *testing.T) {
   // check w
 }
 ```
+
+### Health Check
+
+HTTP and gRPC server should always implement health check API.
+
+- [gRPC health check API](https://pkg.go.dev/google.golang.org/grpc@v1.54.0/health/grpc_health_v1). See [example](https://github.com/abcxyz/jvs/blob/main/pkg/cli/api_server.go#L117-L120).
+- HTTP - return 200 on route `/healthz`. See [example](https://github.com/abcxyz/jvs/blob/main/pkg/cli/public_key_server.go#L122).
 
 ## Config
 

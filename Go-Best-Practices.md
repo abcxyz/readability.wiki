@@ -49,9 +49,10 @@ Prefer pointers for any structure types. Prefer concrete types for built-in stru
 
 ### Comments
 
-Use `//` instead of `/* */`. If you use VS code, `Cmd + /` should comment out blocks in this style by default.
-
-Wrap comments at 80-character length. VS code extension like [Rewrap](https://marketplace.visualstudio.com/items?itemName=stkb.rewrap) can help you achieve that easily.
+- Godoc supports links (to symbols), lists, examples, etc. Find examples in https://pkg.go.dev/github.com/fluhus/godoc-tricks
+  - Tip: Run `godoc -http=:8080` and go to `localhost:8080` to see visualized godoc
+- Use `//` instead of `/* */`. If you use VS code, `Cmd + /` should comment out blocks in this style by default.
+- Wrap comments at 80-character length. VS code extension like [Rewrap](https://marketplace.visualstudio.com/items?itemName=stkb.rewrap) can help you achieve that easily.
 
 ### Flags
 

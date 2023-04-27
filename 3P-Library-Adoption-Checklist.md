@@ -34,3 +34,7 @@ Check vulnerabilities with https://pkg.go.dev/vuln/. Don't use libraries with cr
 # Java / Python
 
 Check out https://cloud.google.com/assured-open-source-software?
+
+# Other Tools
+
+- Run [scorecard checks](https://securityscorecards.dev/#using-the-cli). It provides [many checks](https://github.com/ossf/scorecard#scorecard-checks) beyond vulnerabilities.

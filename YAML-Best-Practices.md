@@ -9,3 +9,7 @@ key1: '${{ env.VAL1 }}'
 foo: bar
 key2: ${{ env.VAL2 }}
 ```
+
+# License Header
+
+YAML files should also license header as we consider them as code.

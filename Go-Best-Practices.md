@@ -194,6 +194,8 @@ For users:
 Bonus:
 - As the original entry points (main functions) now become sub-commands, it encourages better unit testing (vs. we usually don't test `main.go`). See examples in [jvs/pull/245](https://github.com/abcxyz/jvs/pull/245).
 
+**🟡 Exception: If you're writing a Dataflow job, the single binary pattern might not work well.**
+
 ### Release
 
 We use [goreleaser](https://goreleaser.com/) for Go project releases. For detailed usage, please refer to its public documentation. Here are the special practices we have adopted:

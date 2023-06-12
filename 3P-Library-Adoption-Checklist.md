@@ -21,6 +21,12 @@ For 3rd party libraries that don't _clearly_ meet the following guidelines, plea
 - Most modern languages have a rich standard library
 - Prefer built-ins and local helpers over an external dependency (no left-pad)
 
+## A tool to help you check - OSSF Scorecard
+
+Install [OSSF scorecard](https://securityscorecards.dev/#using-the-cli). It provides [many checks](https://github.com/ossf/scorecard#scorecard-checks) beyond vulnerabilities but not every score weighs the same. The tentative priority order is:
+
+License = Vulnerabilities > Code-Review = CI-Tests > Branch-Protection = Dangerous Workflow > > Maintained
+
 # Go Libraries
 
 ## No framework
@@ -34,7 +40,3 @@ Check vulnerabilities with https://pkg.go.dev/vuln/. Don't use libraries with cr
 # Java / Python
 
 Check out https://cloud.google.com/assured-open-source-software?
-
-# Other Tools
-
-- Run [scorecard checks](https://securityscorecards.dev/#using-the-cli). It provides [many checks](https://github.com/ossf/scorecard#scorecard-checks) beyond vulnerabilities.

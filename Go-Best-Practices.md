@@ -439,6 +439,98 @@ set -o allexport && source .env && set +o allexport
 
 This will only affect your current shell session. If you open a new tab or close the terminal, you will need to source again. There are also editor plugins for [IntelliJ](https://plugins.jetbrains.com/plugin/7861-envfile) and [Visual Studio Code](https://code.visualstudio.com/remote/advancedcontainers/environment-variables) which will read this file automatically.
 
+## Command line tools (CLIs)
+
+All packaged command line tools must use the [github.com/abcxyz/pkg/cli](https://github.com/abcxyz/pkg/tree/main/cli) package. Small scripts and short example code may use Go's standard library. No other CLI packages are permitted.
+
+The CLI package is fairly opinionated, but we also adhere to the following conventions:
+
+### Structure and naming
+
+Command structures must be named `XXCommand`. Command structures should be in the same package.
+
+### Descriptions
+
+Descriptions should start with an [action verb](https://www.thesaurus.com/e/grammar/action-verbs/) and should not end in a period or any other punctuation:
+
+```go
+// BAD: not an action verb
+func (c *MyCommand) Desc() string {
+  return "Cannot eat cookies"
+}
+```
+
+```go
+// BAD: ends with punctuation
+func (c *MyCommand) Desc() string {
+  return "Eats some cookies. "
+}
+```
+
+```go
+// GOOD
+func (c *MyCommand) Desc() string {
+  return "Eats some cookies"
+}
+```
+
+The CLI will automatically truncate space and punctuation characters at the end of a description.
+
+### Boolean flags
+
+By convention, boolean flags should be false by default:
+
+```go
+// BAD: default value is "true" and flag is positive
+f.BoolVar(&cli.BoolVar{
+  Name:    "enable-cookies",
+  Default: true,
+})
+```
+
+```go
+// GOOD
+f.BoolVar(&cli.BoolVar{
+  Name:    "disable-cookies",
+  Default: false,
+})
+```
+
+Try naming your flags to match this convention, because it reduces the cognitive overhead for users.
+
+## Flag sections
+
+By convention, section names should be all capital letters:
+
+```go
+// BAD: uses lowercase letters
+f.NewSection("My section")
+```
+
+```go
+// GOOD
+f.NewSection("MY SECTION")
+```
+
+## Examples
+
+When providing an example value, ensure that the example value is different from the default value.
+
+```go
+// BAD: default and example are the same
+f.DurationVar(&cli.DurationVar{
+  Default: 5*time.Minute,
+  Example: "5m",
+})
+```
+
+```go
+// GOOD
+f.DurationVar(&cli.DurationVar{
+  Default: 5*time.Minute,
+  Example: "30s",
+})
+```
 
 ## Testing
 

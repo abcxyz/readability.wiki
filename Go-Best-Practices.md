@@ -447,7 +447,23 @@ The CLI package is fairly opinionated, but we also adhere to the following conve
 
 ### Structure and naming
 
-Command structures must be named `XXCommand`. Command structures should be in the same package.
+- Command structures must be named `XXCommand`.
+- Command structures should be in the same package.
+- Flag names must use dashes as separators (not underscores):
+
+    ```go
+    // BAD: uses underscore
+    f.StringVar(&cli.StringVar{
+      Name: "first_name",
+    })
+    ```
+
+    ```go
+    // GOOD
+    f.StringVar(&cli.StringVar{
+      Name: "first-name",
+    })
+    ```
 
 ### Descriptions
 
@@ -498,7 +514,7 @@ f.BoolVar(&cli.BoolVar{
 
 Try naming your flags to match this convention, because it reduces the cognitive overhead for users.
 
-## Flag sections
+### Flag sections
 
 By convention, section names should be all capital letters:
 

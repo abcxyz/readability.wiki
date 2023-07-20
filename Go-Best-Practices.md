@@ -528,7 +528,7 @@ f.NewSection("My section")
 f.NewSection("MY SECTION")
 ```
 
-## Examples
+### Examples
 
 When providing an example value, ensure that the example value is different from the default value.
 

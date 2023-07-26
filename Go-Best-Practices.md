@@ -514,6 +514,43 @@ f.BoolVar(&cli.BoolVar{
 
 Try naming your flags to match this convention, because it reduces the cognitive overhead for users.
 
+### Sharing common flags 
+
+Some commands may share a common set of flags. For example, you may have a set of flags for specifying retry values that should be shared among some commands. To share flags, create a dedicated `flags` package and a structure in that package to house the flags:
+
+```go
+// pkg/command/flags/retry.go
+package flags
+
+type RetryFlags struct {
+  flagRetryAttempts int
+  flagRetryTimeout  time.Duration
+}
+
+func (r *RetryFlags) Register(set *cli.FlagSet) {
+  f := set.NewSection("RETRY OPTIONS")
+
+  f.IntVar(&cli.IntVar{
+    // ...
+  })
+
+  f.DurationVar(&cli.DurationVar{
+    // ...
+  })
+
+  // Encapsulate any validation inside the set:
+  set.AfterFunc(func(existingErr error) error {
+    var merr error
+    if r.flagRetryAttempts <= 0 {
+      merr = errors.Join(merr, fmt.Errorf("-retry-attempts must be positive"))
+    }
+    return merr
+  })
+}
+```
+
+See the [persistent flags example](https://github.com/abcxyz/pkg/blob/main/cli/command_doc_persistent_flags_test.go) in the CLI repo for a complete example.
+
 ### Flag sections
 
 By convention, section names should be all capital letters:
@@ -528,9 +565,9 @@ f.NewSection("My section")
 f.NewSection("MY SECTION")
 ```
 
-### Examples
+### Flag examples
 
-When providing an example value, ensure that the example value is different from the default value.
+When providing an example value, ensure that the example value is **different** from the default value.
 
 ```go
 // BAD: default and example are the same
@@ -547,6 +584,54 @@ f.DurationVar(&cli.DurationVar{
   Example: "30s",
 })
 ```
+
+### Post-parsing validation and mutation
+
+The CLI package exposes an `AfterParse` function, which can be useful for things like validation and setting deferred defaults.
+
+```go
+func (c *MyCommand) Flags() *cli.FlagSet {
+  set := c.NewFlagSet()
+
+  f := set.NewSection("SERVER OPTIONS")
+
+  f.StringVar(&cli.StringVar{
+    Name:    "server-address",
+    Example: "https://my.corp.server:8145",
+    Default: "http://localhost:8145",
+    EnvVar:  "CLI_SERVER_ADDRESS",
+    Target:  &c.flagAddress,
+    Usage:   "Endpoint, including protocol and port, the server.",
+  })
+
+  // Deprecated - use -server-address instead.
+  f.StringVar(&cli.StringVar{
+    Name:    "address",
+    Default: "http://localhost:8145",
+    Target:  &c.flagOldAddress,
+    Hidden:  true,
+  })
+
+  // Each AfterParse will be invoked after flags have been parsed.
+  set.AfterParse(func(existingErr error) error {
+    // Example of deferred defaulting. At this point, it is safe to set values
+    // of flags to other values.
+    if c.flagOldAddress != "" {
+      c.Errf("WARNING: -address is deprecated, use -server-address instead")
+    }
+    if c.flagAddress == "" {
+      c.flagAddress = c.flagOldAddress
+    }
+
+    return nil
+  })
+
+  return set
+}
+```
+
+See the [AfterParse example](https://github.com/abcxyz/pkg/blob/main/cli/command_doc_after_parse_test.go) in the CLI repo for more details.
+
 
 ## Testing
 

@@ -33,11 +33,9 @@ The folder structure should mostly follow: https://github.com/golang-standards/p
 
 We should use the following OSS dependencies for the corresponding tasks.
 
-* https://github.com/sethvargo/go-envconfig for loading env config. Prefer using the wrapper https://github.com/abcxyz/pkg/tree/main/cfgloader.
+* https://github.com/sethvargo/go-envconfig for loading env config (prefer the wrapper https://github.com/abcxyz/pkg/tree/main/cfgloader)
 * https://github.com/sethvargo/go-retry for generic retry logic
-* https://github.com/lestrrat-go/jwx/v2 for all JWT operations; see usage example in https://github.com/abcxyz/jvs.
-* https://go.uber.org/zap for structured logging. Prefer initialization with https://github.com/abcxyz/pkg/tree/main/logging.
-* https://github.com/hashicorp/go-multierror for chaining errors
+* https://github.com/lestrrat-go/jwx/v2 for all JWT operations (see usage example in https://github.com/abcxyz/jvs)
 
 **NOTE:** Also check out https://github.com/abcxyz/pkg for commonly used utils we own.
 
@@ -114,12 +112,12 @@ func main() {
   ctx, done := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
   defer done()
 
-  logger := logging.NewFromEnv("")
+  logger := logging.NewFromEnv("MY_SERVICE_")
   ctx = logging.WithLogger(ctx, logger)
 
   if err := realMain(ctx); err != nil {
     done()
-    logger.Error(err)
+    fmt.Fprintln(os.Stderr, err.Error())
     os.Exit(1)
   }
 }
@@ -171,9 +169,9 @@ The `defer` statements to close the database and redis connections **will never 
 
 ### Logging
 
-Always use structured logging, using [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging). At present, this uses Zap's high-performance logger. In the future, we will switch to using the Go standard library once `slog` is moved out of experimental ([example](https://github.com/abcxyz/pkg/pull/55)).
+Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging). This uses the `log/slog` Go standard library.
 
-**🛑 NEVER use `log.Fatal`!** `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
+**🛑 NEVER use `log.Fatal`!** If you are using the default logging package, `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
 
 ## Binary Release
 
@@ -842,4 +840,3 @@ For abcxyz Go projects, we use [`pkg/.golangci.yml`](https://raw.githubuserconte
 
 golangci-lint run -c <(curl https://raw.githubusercontent.com/abcxyz/pkg/main/.golangci.yml)
 ```
-

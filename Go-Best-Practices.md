@@ -169,7 +169,68 @@ The `defer` statements to close the database and redis connections **will never 
 
 ### Logging
 
-Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging). This uses the `log/slog` Go standard library.
+Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging), which uses an opinionated instance of the `log/slog` Go standard library. Logs should:
+
+-   Prefer the `Context` versions over the non-context versions:
+
+    ```go
+    // BAD - AVOID
+    logger.Info("this is a message")
+    ```
+
+    ```go
+    // GOOD
+    logger.InfoContext(ctx, "this is a message")
+    ```
+
+-   Use all lowercase strings without punctuation for log messages:
+
+    ```go
+    // BAD - AVOID
+    logger.InfoContext(ctx, "This is a Message.")
+    ```
+
+    ```go
+    // GOOD
+    logger.InfoContext(ctx, "this is a message")
+    ```
+
+-   Use lowercase strings and underscores for log keys in key=value pairs:
+
+    ```go
+    // BAD - AVOID
+    logger.InfoContext(ctx, "something happened", "Key", value, "FishFood", flakes)
+    ```
+
+    ```go
+    // GOOD
+    logger.InfoContext(ctx, "something happened", "key", value, "fish_food", flakes)
+    ```
+
+-   Use `With` for key=value pairs that should appear on all log messages:
+
+    ```go
+    // BAD - AVOID
+    logger.InfoContext(ctx, "something happened", "Key", value)
+    logger.InfoContext(ctx, "something else happened", "Key", value)
+    logger.InfoContext(ctx, "a third thing happened", "Key", value)
+    ```
+
+    ```go
+    // GOOD
+    logger = logger.With("key", "value")
+    logger.InfoContext(ctx, "something happened")
+    logger.InfoContext(ctx, "something else happened")
+    logger.InfoContext(ctx, "a third thing happened")
+    ```
+
+-   Use the "logger" key to namespace logs (note: this is convention):
+
+    ```go
+    // GOOD
+    logger.InfoContext(ctx, "something happened", "logger", "doSomething")
+    ```
+    
 
 **🛑 NEVER use `log.Fatal`!** If you are using the default logging package, `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
 

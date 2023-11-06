@@ -169,7 +169,15 @@ The `defer` statements to close the database and redis connections **will never 
 
 ### Logging
 
-Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging), which uses an opinionated instance of the `log/slog` Go standard library. Logs should:
+Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging), which uses an opinionated instance of the `log/slog` Go standard library (Unless you are in one of the Exceptional cases below). 
+
+Exceptions to using [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging):
+* Using the [Apache Beam Go SDK](https://beam.apache.org/documentation/sdks/go) for a pipeline to be run on [Dataflow](https://cloud.google.com/dataflow?hl=en): Dataflow has custom logging configurations that cause logging messages written with loggers from [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging) to always show as severity `INFO` in the Dataflow log window. The the Beam Go SDK provides a [logging package](https://github.com/apache/beam/tree/master/sdks/go/pkg/beam/log) that should be used instead. When using the sdk logger, log messages will appear with the appropriate severity in the Dataflow log window.
+See the following for additional context/info:
+  * https://github.com/abcxyz/github-metrics-aggregator/pull/171
+  * https://cloud.google.com/dataflow/docs/guides/logging
+
+Logs should:
 
 -   Prefer the `Context` versions over the non-context versions:
 

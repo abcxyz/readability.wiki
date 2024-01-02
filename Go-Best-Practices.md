@@ -27,7 +27,9 @@ The folder structure should mostly follow: https://github.com/golang-standards/p
 └── test            // For integration/e2e tests
 ```
 
-**IMPORTANT:** `./terraform` should only contain terraform modules related to the project. To check in terraform code that uses such modules to provision cloud resources (where you actually run `terraform apply`), checkout the https://github.com/abcxyz/infra repo.
+> [!IMPORTANT]
+>
+> `./terraform` should only contain terraform modules related to the project. To check in terraform code that uses such modules to provision cloud resources (where you actually run `terraform apply`), checkout the https://github.com/abcxyz/infra repo.
 
 ## OSS Dependencies
 
@@ -37,7 +39,9 @@ We should use the following OSS dependencies for the corresponding tasks.
 * https://github.com/sethvargo/go-retry for generic retry logic
 * https://github.com/lestrrat-go/jwx/v2 for all JWT operations (see usage example in https://github.com/abcxyz/jvs)
 
-**NOTE:** Also check out https://github.com/abcxyz/pkg for commonly used utils we own.
+> [!TIP]
+>
+> See https://github.com/abcxyz/pkg for commonly used utils we own.
 
 ## Consistency
 
@@ -81,7 +85,6 @@ import (
 )
 ```
 
-Also reference: https://github.com/daixiang0/gci
 
 ### Generating Protobuf Code
 
@@ -97,7 +100,7 @@ package v1alpha1
 
 See the context in: https://github.com/abcxyz/lumberjack/blob/main/clients/go/apis/v1alpha1/doc.go
 
-**NOTE:** You might need to tweak the pathes in the `protoc` command.
+You may need to tweak the paths in the `protoc` command.
 
 ### The `realMain` Pattern
 
@@ -169,7 +172,7 @@ The `defer` statements to close the database and redis connections **will never 
 
 ### Logging
 
-Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging), which uses an opinionated instance of the `log/slog` Go standard library (Unless you are in one of the Exceptional cases below). 
+Always use structured logging with [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging), which uses an opinionated instance of the `log/slog` Go standard library (Unless you are in one of the Exceptional cases below).
 
 Exceptions to using [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging):
 * Using the [Apache Beam Go SDK](https://beam.apache.org/documentation/sdks/go) for a pipeline to be run on [Dataflow](https://cloud.google.com/dataflow?hl=en): Dataflow has custom logging configurations that cause logging messages written with loggers from [github.com/abcxyz/pkg/logging](https://github.com/abcxyz/pkg/tree/main/logging) to always show as severity `INFO` in the Dataflow log window. The the Beam Go SDK provides a [logging package](https://github.com/apache/beam/tree/master/sdks/go/pkg/beam/log) that should be used instead. When using the sdk logger, log messages will appear with the appropriate severity in the Dataflow log window.
@@ -238,9 +241,10 @@ Logs should:
     // GOOD
     logger.InfoContext(ctx, "something happened", "logger", "doSomething")
     ```
-    
 
-**🛑 NEVER use `log.Fatal`!** If you are using the default logging package, `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
+> [!CAUTION]
+>
+> **NEVER use `log.Fatal`!** If you are using the default logging package, `log.Fatal` is the equivalent of `log.Printf && os.Exit`. Calling `os.Exit` _immediately_ terminates the process, skipping any `defer` or cleanup operations. This can lead to leaky file descriptors or unclosed remote connections that are difficult to debug.
 
 ## Binary Release
 
@@ -261,7 +265,9 @@ For users:
 Bonus:
 - As the original entry points (main functions) now become sub-commands, it encourages better unit testing (vs. we usually don't test `main.go`). See examples in [jvs/pull/245](https://github.com/abcxyz/jvs/pull/245).
 
-**🟡 Exception: If you're writing a Dataflow job, the single binary pattern might not work well.**
+> [!IMPORTANT]
+>
+> A notable exception is Dataflow. If you're writing a Dataflow job, the single binary pattern will not work well.
 
 ### Release
 
@@ -487,7 +493,7 @@ type MyConfig struct {
 }
 ```
 
-Since nearly every deployment target has the ability to set environment variables, this approach avoids dependencies on the filesystem or specific configuration formats. 
+Since nearly every deployment target has the ability to set environment variables, this approach avoids dependencies on the filesystem or specific configuration formats.
 
 As a general rule declare sane default values where possible. Our deliverables should work out of the box with as little configuration as possible. This is not always possible, so be pragmatic and supplement with documentation as needed.
 
@@ -581,7 +587,7 @@ f.BoolVar(&cli.BoolVar{
 
 Try naming your flags to match this convention, because it reduces the cognitive overhead for users.
 
-### Sharing common flags 
+### Sharing common flags
 
 Some commands may share a common set of flags. For example, you may have a set of flags for specifying retry values that should be shared among some commands. To share flags, create a dedicated `flags` package and a structure in that package to house the flags:
 
@@ -721,33 +727,33 @@ Name the test in the format of `Test[<Struct>_]<Function>[_<details>]`.
 
 ```go
 func TestPerson_GetName(t *testing.T) {
-    t.Parallel()
+  t.Parallel()
 
-    cases := []struct {
-        name  string
-        input string
-    }{
-        {
-            name:  "with_an_apple",
-            input: "...",
-        },
+  cases := []struct {
+    name  string
+    input string
+  }{
+    {
+      name:  "with_an_apple",
+      input: "...",
+    },
 
-        // github.com/abcxyz/pkg#5
-        {
-            name:  "with_a_banana",
-            input: "...",
-        },
-    }
+    // github.com/abcxyz/pkg#5
+    {
+        name:  "with_a_banana",
+        input: "...",
+    },
+  }
 
-    for _, tc := range cases {
-        tc := tc
+  for _, tc := range cases {
+    tc := tc
 
-        t.Run(tc.name, func(t *testing.T) {
-            t.Parallel()
+    t.Run(tc.name, func(t *testing.T) {
+      t.Parallel()
 
-            // ...test...
-        })
-    }
+      // ...test...
+    })
+  }
 }
 ```
 
@@ -757,23 +763,23 @@ As much as possible tests should be capable of running in parallel with all othe
 
 ```go
 func TestPerson_GetName(t *testing.T) {
-    t.Parallel()
+  t.Parallel()
 
-    cases := []struct {
-        name  string
-    }{
-        // ...
-    }
+  cases := []struct {
+    name  string
+  }{
+    // ...
+  }
 
-    for _, tc := range cases {
-        tc := tc // IMPORTANT: don't shadow the test case
+  for _, tc := range cases {
+    tc := tc // IMPORTANT: don't shadow the test case
 
-        t.Run(tc.name, func(t *testing.T) {
-            t.Parallel()
+    t.Run(tc.name, func(t *testing.T) {
+      t.Parallel()å
 
-            // ...test...
-        })
-    }
+      // ...test...
+    })
+  }
 }
 ```
 
@@ -784,7 +790,7 @@ in the future.
 ```go
 // This test cannot be parallelized because the pizza service is not threadsafe.
 func TestSendPizza(t *testing.T) {
-    // ...test...
+  // ...test...
 }
 ```
 
@@ -792,7 +798,9 @@ func TestSendPizza(t *testing.T) {
 
 The default `go test ./...` command should run all test files. Integration and functional tests that have dependencies (i.e. credentials or configuration) should call `t.Skip()` with an informative message. On CI, tests with missing dependencies should fail.
 
-**TIP:** Use https://github.com/abcxyz/pkg/blob/main/testutil/integ.go to make skipping integration tests easier. Simply add `testutil.SkipIfNotIntegration(t)` at the beginning of your test.
+> [!TIP]
+>
+> Use https://github.com/abcxyz/pkg/blob/main/testutil/integ.go to make skipping integration tests easier. Add `testutil.SkipIfNotIntegration(t)` at the beginning of your test.
 
 ### Clean Up
 
@@ -800,37 +808,37 @@ If a test creates a resource, it must also delete that resource. This includes e
 
 ```go
 func TestFile_Read(t *testing.T) {
-    t.Parallel()
+  t.Parallel()
 
-    f, err := os.CreateTemp("", "")
-    if err != nil {
-        t.Fatal(err)
+  f, err := os.CreateTemp("", "")
+  if err != nil {
+    t.Fatal(err)
+  }
+  t.Cleanup(func() {
+    if err := os.RemoveAll(f.Name()); err != nil {
+      t.Fatal(err)
     }
-    t.Cleanup(func() {
-        if err := os.RemoveAll(f.Name()); err != nil {
-            t.Fatal(err)
-        }
-    })
+  })
 }
 ```
 
 ```go
 func TestObject_Get(t *testing.T) {
-    t.Parallel()
+  t.Parallel()
 
-    obj, err := sdk.CreateObject(&sdk.CreateObjectRequest{
-        name: "my-obj",
-    })
-    if err != nil {
-        t.Fatal(err)
+  obj, err := sdk.CreateObject(&sdk.CreateObjectRequest{
+    name: "my-obj",
+  })
+  if err != nil {
+    t.Fatal(err)
+  }
+  t.Cleanup(func() {
+    if err := sdk.DeleteObject(&sdk.DeleteObjectRequest{
+      name: obj.Name,
+    }); err != nil {
+      t.Fatal(err)
     }
-    t.Cleanup(func() {
-        if err := sdk.DeleteObject(&sdk.DeleteObjectRequest{
-            name: obj.Name,
-        }); err != nil {
-            t.Fatal(err)
-        }
-    })
+  })
 }
 ```
 
@@ -869,7 +877,9 @@ go test -shuffle=on -count=1 -race -timeout=10m ./...
 * `-shuffle=on` - to enable randomized test ordering.
 * `-timeout=XXm` - to prevent run-away tests.
 
-**TIP:** In CI workflow, use `abcxyz/pkg/.github/workflows/go-test.yml@main` to run Go tests. It does all that for you.
+> [!TIP]
+>
+> In CI workflows, use `abcxyz/pkg/.github/workflows/go-test.yml@main` to run Go tests. It does all that for you.
 
 ### Unit Test Real Connections
 

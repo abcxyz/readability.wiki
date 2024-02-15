@@ -118,11 +118,26 @@ resource "google_project" "test_service_project" {
 - Variable names should use snake_case (e.g. project_id).
 - Names should be specific and if applicable, should contain a suffix indicating
   units or sizing as needed (e.g. storage_size_gb).
+- For booleans, default to `false` and name appropriately for intended use case
 
 ```terraform
 variable "ram_size_gb" {
   type        = string
   description = "The service RAM size, in gigabytes."
+}
+
+# The logging feature would default to off and the user needs to enable it
+variable "enable_logging" {
+  type        = string
+  description = "Enable the use of logging."
+  default     = false
+}
+
+# The cache feature would be enabled by default and the user needs to disable it
+variable "disable_cache" {
+  type        = string
+  description = "Disable the use of caching."
+  default     = false
 }
 
 output "service_account_email" {

@@ -746,8 +746,6 @@ func TestPerson_GetName(t *testing.T) {
   }
 
   for _, tc := range cases {
-    tc := tc
-
     t.Run(tc.name, func(t *testing.T) {
       t.Parallel()
 
@@ -772,8 +770,6 @@ func TestPerson_GetName(t *testing.T) {
   }
 
   for _, tc := range cases {
-    tc := tc // IMPORTANT: don't shadow the test case
-
     t.Run(tc.name, func(t *testing.T) {
       t.Parallel()å
 

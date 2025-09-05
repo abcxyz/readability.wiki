@@ -32,3 +32,35 @@ inputs:
     required: false
     default: false
 ```
+
+## Accessing Inputs
+
+Don't access inputs directly in shell steps, as this introduces a shell injection vulnerability:
+
+> [!CAUTION]
+> Don't do this:
+> ```yaml
+>   steps:
+>     - name: 'Check inputs'
+>       shell: 'bash'
+>       run: |-
+>         if [[ -z "${{ inputs.org-members-path }}" &&
+>           ...
+> ```
+
+Instead, set the inputs as environment variables and access the envvars:
+
+> [!TIP]
+> Do this instead:
+> ```yaml
+>   env:
+>     ORG_MEMBERS_PATH: '${{ inputs.org-members-path }}'
+>   ...
+> 
+>   steps:
+>     - name: 'Check inputs'
+>       shell: 'bash'
+>       run: |-
+>         if [[ -z "${ORG_MEMBERS_PATH}" &&
+>           ...
+> ```
